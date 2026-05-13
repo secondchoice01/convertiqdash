@@ -1,0 +1,27 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/node_modules": true,
+      "**/dist": true,
+      "**/playwright-user-data": true
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "dbaeumer.vscode-eslint",
+      "esbenp.prettier-vscode",
+      "mikestead.dotenv",
+      "humao.rest-client",
+      "ms-playwright.playwright",
+      "mtxr.sqltools",
+      "mtxr.sqltools-driver-pg",
+      "eamodio.gitlens",
+      "editorconfig.editorconfig"
+    ]
+  }
+}

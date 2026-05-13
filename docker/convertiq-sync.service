@@ -1,0 +1,25 @@
+[Unit]
+Description=ConvertIQ Sync - Vendor portal state sync engine
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=convertiq
+WorkingDirectory=/opt/convertiq-sync
+EnvironmentFile=/opt/convertiq-sync/.env
+ExecStart=/usr/bin/node /opt/convertiq-sync/dist/index.js
+Restart=on-failure
+RestartSec=10
+StandardOutput=append:/var/log/convertiq-sync/app.log
+StandardError=append:/var/log/convertiq-sync/error.log
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/log/convertiq-sync /var/lib/convertiq-sync
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ConvertIQ Sync Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a2028;
+    --panel-2: #232a33;
+    --border: #2d3741;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #ff7a1a;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --blue: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px;
+  }
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 12px 24px; display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { margin: 0; font-size: 18px; }
+  header .user { color: var(--muted); font-size: 13px; }
+  header .user a { color: var(--accent); margin-left: 12px; text-decoration: none; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .badge.green { background: rgba(63,185,80,0.2); color: var(--green); }
+  .badge.red { background: rgba(248,81,73,0.2); color: var(--red); }
+  .badge.yellow { background: rgba(210,153,34,0.2); color: var(--yellow); }
+  .badge.blue { background: rgba(88,166,255,0.2); color: var(--blue); }
+  .badge.gray { background: rgba(139,148,158,0.2); color: var(--muted); }
+  main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  .control-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    padding: 16px; flex: 1 1 250px;
+  }
+  .control-card h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .control-card .val { font-size: 20px; font-weight: 600; }
+  button {
+    background: var(--accent); color: white; border: none; padding: 8px 16px;
+    border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 500;
+  }
+  button:hover { opacity: 0.9; }
+  button.danger { background: var(--red); }
+  button.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  button.small { padding: 4px 10px; font-size: 12px; }
+  section {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    margin-bottom: 16px; overflow: hidden;
+  }
+  section h2 {
+    margin: 0; padding: 12px 16px; font-size: 15px;
+    border-bottom: 1px solid var(--border); background: var(--panel-2);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--panel-2); font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--panel-2); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 10px 16px; cursor: pointer; background: transparent; color: var(--muted);
+    border: none; border-bottom: 2px solid transparent; font-size: 14px;
+  }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .login-wrap { max-width: 360px; margin: 80px auto; }
+  .login-wrap section { padding: 24px; }
+  .login-wrap h1 { margin: 0 0 16px; }
+  .login-wrap input {
+    width: 100%; padding: 10px; margin-bottom: 12px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 4px; color: var(--text);
+    font-size: 14px;
+  }
+  .login-wrap button { width: 100%; padding: 10px; }
+  .empty { text-align: center; padding: 32px; color: var(--muted); }
+  .toolbar { display: flex; gap: 8px; padding: 12px 16px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+  .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0; background: var(--border);
+    transition: 0.2s; border-radius: 22px;
+  }
+  .slider::before {
+    position: absolute; content: ''; height: 16px; width: 16px; left: 3px; bottom: 3px;
+    background: white; transition: 0.2s; border-radius: 50%;
+  }
+  input:checked + .slider { background: var(--green); }
+  input:checked + .slider::before { transform: translateX(18px); }
+  .small-muted { font-size: 12px; color: var(--muted); }
+  .err { color: var(--red); margin: 8px 0; }
+  pre.context { font-size: 11px; color: var(--muted); margin: 0; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+const $ = (sel) => document.querySelector(sel);
+const el = (tag, props = {}, ...children) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'html') e.innerHTML = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    e.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(c) : c);
+  }
+  return e;
+};
+
+async function api(path, options = {}) {
+  const res = await fetch('/api' + path, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  if (!res.ok) {
+    if (res.status === 401) { state.user = null; render(); }
+    throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+const state = {
+  user: null,
+  tab: 'status',
+  status: null,
+  audit: [],
+  mappings: [],
+  buyers: [],
+  evaluation: null,
+  error: null,
+};
+
+function fmtTime(t) {
+  if (!t) return '—';
+  const d = new Date(t);
+  return d.toLocaleString();
+}
+function fmtMoney(cents) {
+  if (cents == null) return '—';
+  return '$' + (cents / 100).toFixed(2);
+}
+
+function stateBadge(s) {
+  const cls = s === 'active' ? 'green' : s === 'paused' ? 'red' : 'gray';
+  return el('span', { class: `badge ${cls}` }, s);
+}
+
+async function bootstrap() {
+  try {
+    const me = await api('/auth/me');
+    state.user = me;
+  } catch {
+    state.user = null;
+  }
+  if (state.user?.authenticated) {
+    await refresh();
+  }
+  render();
+}
+
+async function refresh() {
+  try {
+    const [status, audit, mappings, buyers, evaluation] = await Promise.all([
+      api('/status'),
+      api('/audit?limit=200'),
+      api('/mappings'),
+      api('/buyers'),
+      api('/evaluate'),
+    ]);
+    state.status = status;
+    state.audit = audit.entries;
+    state.mappings = mappings.mappings;
+    state.buyers = buyers.buyers;
+    state.evaluation = evaluation;
+    state.error = null;
+  } catch (e) {
+    state.error = e.message;
+  }
+  render();
+}
+
+async function login(username, password) {
+  try {
+    await api('/auth/login', { method: 'POST', body: { username, password } });
+    const me = await api('/auth/me');
+    state.user = me;
+    await refresh();
+  } catch (e) {
+    state.error = e.message;
+    render();
+  }
+}
+
+function renderLogin() {
+  return el('div', { class: 'login-wrap' },
+    el('section', {},
+      el('h1', {}, 'ConvertIQ Sync'),
+      state.error && el('div', { class: 'err' }, state.error),
+      el('input', { id: 'login-u', placeholder: 'Username', autofocus: '' }),
+      el('input', { id: 'login-p', type: 'password', placeholder: 'Password' }),
+      el('button', { onclick: () => login($('#login-u').value, $('#login-p').value) }, 'Sign in'),
+    ),
+  );
+}
+
+function renderHeader() {
+  return el('header', {},
+    el('h1', {}, 'ConvertIQ Sync'),
+    el('div', { class: 'user' },
+      `${state.user.username} (${state.user.role})`,
+      el('a', { href: '#', onclick: async (e) => { e.preventDefault(); await api('/auth/logout', { method: 'POST' }); state.user = null; render(); } }, 'Sign out'),
+    ),
+  );
+}
+
+function renderControls() {
+  const settings = state.status?.settings;
+  if (!settings) return null;
+  return el('div', { class: 'controls' },
+    el('div', { class: 'control-card' },
+      el('h3', {}, 'Dry Run Mode'),
+      el('div', { class: 'val' },
+        el('label', { class: 'switch' },
+          el('input', { type: 'checkbox', ...(settings.dryRun ? { checked: '' } : {}), onchange: async (e) => {
+            await api('/settings/dry-run', { method: 'POST', body: { enabled: e.target.checked } });
+            await refresh();
+          }}),
+          el('span', { class: 'slider' }),
+        ),
+        ' ',
+        settings.dryRun ? el('span', { class: 'badge yellow' }, 'DRY RUN') : el('span', { class: 'badge green' }, 'LIVE'),
+      ),
+      el('div', { class: 'small-muted' }, 'When on, system logs actions but does not touch vendor portals.'),
+    ),
+    el('div', { class: 'control-card' },
+      el('h3', {}, 'Kill Switch'),
+      el('div', { class: 'val' },
+        el('button', { class: settings.killSwitch ? 'ghost' : 'danger', onclick: async () => {
+          if (!confirm(settings.killSwitch ? 'Release kill switch?' : 'ENGAGE KILL SWITCH? This will pause all vendor sources.')) return;
+          await api('/settings/kill-switch', { method: 'POST', body: { engaged: !settings.killSwitch } });
+          await refresh();
+        } }, settings.killSwitch ? 'RELEASE' : 'ENGAGE'),
+        ' ',
+        settings.killSwitch ? el('span', { class: 'badge red' }, 'ENGAGED') : el('span', { class: 'badge gray' }, 'inactive'),
+      ),
+      el('div', { class: 'small-muted' }, 'Immediately pauses every vendor source. Use in emergencies.'),
+    ),
+    el('div', { class: 'control-card' },
+      el('h3', {}, 'Sync Now'),
+      el('div', { class: 'val' },
+        el('button', { onclick: async () => { await api('/sync-now', { method: 'POST' }); setTimeout(refresh, 1500); } }, 'Run sync cycle'),
+      ),
+      el('div', { class: 'small-muted' }, 'Force an immediate evaluation and apply.'),
+    ),
+  );
+}
+
+function renderTabs() {
+  const tabs = [
+    ['status', 'Sources'],
+    ['evaluation', 'Demand'],
+    ['mappings', 'Mappings'],
+    ['buyers', 'Buyers'],
+    ['audit', 'Audit Log'],
+  ];
+  return el('div', { class: 'tabs' },
+    ...tabs.map(([id, label]) => el('button', {
+      class: 'tab ' + (state.tab === id ? 'active' : ''),
+      onclick: () => { state.tab = id; render(); },
+    }, label)),
+  );
+}
+
+function renderSources() {
+  const sources = state.status?.sources ?? [];
+  return el('section', {},
+    el('h2', {}, 'Vendor Sources'),
+    sources.length === 0 ? el('div', { class: 'empty' }, 'No sources configured') :
+    el('table', {},
+      el('thead', {}, el('tr', {},
+        ...['Vendor', 'Portal Source', 'Boberdoo Source', 'Desired', 'Actual', 'Last Sync', 'Failures', 'Override', 'Mappings', ''].map(h => el('th', {}, h)),
+      )),
+      el('tbody', {},
+        ...sources.map(s => el('tr', {},
+          el('td', {}, s.vendor_name),
+          el('td', {}, s.portal_source_name),
+          el('td', { class: 'small-muted' }, s.boberdoo_source_name),
+          el('td', {}, stateBadge(s.desired_state)),
+          el('td', {}, stateBadge(s.actual_state)),
+          el('td', { class: 'small-muted' }, fmtTime(s.last_sync_at), s.last_sync_success === false ? el('span', { class: 'badge red', style: 'margin-left:6px' }, 'FAIL') : null),
+          el('td', {}, s.consecutive_failures > 0 ? el('span', { class: 'badge red' }, String(s.consecutive_failures)) : '0'),
+          el('td', {}, s.manual_override ? el('span', { class: 'badge yellow' }, s.manual_override) : '—'),
+          el('td', { class: 'small-muted' }, (s.mappings || []).map(m => m.label).join(', ') || '—'),
+          el('td', {},
+            el('button', { class: 'small ghost', onclick: async () => {
+              const v = prompt('Override: type "active", "paused", or empty to clear', s.manual_override || '');
+              if (v === null) return;
+              const val = v === 'active' ? 'force_active' : v === 'paused' ? 'force_paused' : null;
+              await api(`/sources/${s.id}/override`, { method: 'POST', body: { override: val } });
+              await refresh();
+            } }, 'Override'),
+          ),
+        )),
+      ),
+    ),
+  );
+}
+
+function renderEvaluation() {
+  const evals = state.evaluation?.evaluations ?? [];
+  return el('section', {},
+    el('h2', {}, 'Live Demand Evaluation'),
+    el('table', {},
+      el('thead', {}, el('tr', {},
+        ...['Vendor / Source', 'Current', 'Computed', 'Changed', 'Active Buyers', 'Blocked', 'Reason'].map(h => el('th', {}, h)),
+      )),
+      el('tbody', {},
+        ...evals.map(e => el('tr', {},
+          el('td', {}, `${e.vendor_code} / ${e.portal_source_name}`),
+          el('td', {}, stateBadge(e.current_desired)),
+          el('td', {}, stateBadge(e.computed_desired)),
+          el('td', {}, e.changed ? el('span', { class: 'badge yellow' }, 'CHANGE') : el('span', { class: 'badge gray' }, 'same')),
+          el('td', {}, String(e.active_funded_buyers.length)),
+          el('td', {}, String(e.blocked_buyers.length)),
+          el('td', { class: 'small-muted' }, e.reason),
+        )),
+      ),
+    ),
+  );
+}
+
+function renderMappings() {
+  return el('section', {},
+    el('h2', {}, 'Filter Set Mappings'),
+    el('table', {},
+      el('thead', {}, el('tr', {},
+        ...['Filter Set Label', 'Vendor', 'Portal Source', 'Enabled', ''].map(h => el('th', {}, h)),
+      )),
+      el('tbody', {},
+        ...state.mappings.map(m => el('tr', {},
+          el('td', {}, el('code', {}, m.filter_set_label)),
+          el('td', {}, m.vendor_name),
+          el('td', {}, m.portal_source_name),
+          el('td', {}, m.enabled ? el('span', { class: 'badge green' }, 'YES') : el('span', { class: 'badge gray' }, 'NO')),
+          el('td', {}, el('button', { class: 'small danger', onclick: async () => {
+            if (!confirm('Delete mapping?')) return;
+            await api(`/mappings/${m.id}`, { method: 'DELETE' });
+            await refresh();
+          } }, 'Delete')),
+        )),
+      ),
+    ),
+  );
+}
+
+function renderBuyers() {
+  return el('section', {},
+    el('h2', {}, 'Buyer Filter Set States (from Boberdoo)'),
+    state.buyers.length === 0 ?
+      el('div', { class: 'empty' }, 'No buyer state received yet. Webhooks will populate this as Boberdoo sends events.') :
+    el('table', {},
+      el('thead', {}, el('tr', {},
+        ...['Filter Set Label', 'Partner', 'Active', 'Balance', 'Daily Cap', 'Monthly Cap', 'Last Seen'].map(h => el('th', {}, h)),
+      )),
+      el('tbody', {},
+        ...state.buyers.map(b => el('tr', {},
+          el('td', {}, b.filter_set_label),
+          el('td', {}, `${b.partner_name ?? '(unnamed)'} (${b.partner_id})`),
+          el('td', {}, stateBadge(b.is_active ? 'active' : 'paused')),
+          el('td', {}, b.balance_known ? fmtMoney(b.balance_cents) : el('span', { class: 'small-muted' }, '(unknown)')),
+          el('td', {}, b.daily_limit_reached ? el('span', { class: 'badge yellow' }, 'CAPPED') : '—'),
+          el('td', {}, b.monthly_max_reached ? el('span', { class: 'badge yellow' }, 'CAPPED') : '—'),
+          el('td', { class: 'small-muted' }, fmtTime(b.last_seen_at)),
+        )),
+      ),
+    ),
+  );
+}
+
+function renderAudit() {
+  return el('section', {},
+    el('h2', {}, `Audit Log (last ${state.audit.length})`),
+    el('table', {},
+      el('thead', {}, el('tr', {},
+        ...['Time', 'Category', 'Level', 'Vendor', 'Source', 'Action', 'Result', 'Message', 'Actor'].map(h => el('th', {}, h)),
+      )),
+      el('tbody', {},
+        ...state.audit.map(a => el('tr', {},
+          el('td', { class: 'small-muted' }, fmtTime(a.event_time)),
+          el('td', {}, a.category),
+          el('td', {}, el('span', { class: `badge ${a.level === 'error' ? 'red' : a.level === 'warn' ? 'yellow' : 'gray'}` }, a.level)),
+          el('td', {}, a.vendor_code ?? '—'),
+          el('td', { class: 'small-muted' }, a.portal_source_name ?? '—'),
+          el('td', {}, a.action ?? '—'),
+          el('td', {}, a.result ? el('span', { class: `badge ${a.result === 'success' ? 'green' : a.result === 'failure' ? 'red' : a.result === 'dry_run' ? 'blue' : 'gray'}` }, a.result) : '—'),
+          el('td', { class: 'small-muted' }, a.message ?? '—'),
+          el('td', { class: 'small-muted' }, a.actor ?? '—'),
+        )),
+      ),
+    ),
+  );
+}
+
+function render() {
+  const root = document.getElementById('app');
+  root.innerHTML = '';
+  if (!state.user?.authenticated) {
+    root.appendChild(renderLogin());
+    return;
+  }
+  root.appendChild(renderHeader());
+  const main = el('main', {});
+  if (state.error) main.appendChild(el('div', { class: 'err' }, state.error));
+  if (state.status) main.appendChild(renderControls());
+  main.appendChild(renderTabs());
+  if (state.tab === 'status') main.appendChild(renderSources());
+  if (state.tab === 'evaluation') main.appendChild(renderEvaluation());
+  if (state.tab === 'mappings') main.appendChild(renderMappings());
+  if (state.tab === 'buyers') main.appendChild(renderBuyers());
+  if (state.tab === 'audit') main.appendChild(renderAudit());
+  root.appendChild(main);
+}
+
+setInterval(() => { if (state.user?.authenticated) refresh(); }, 30000);
+bootstrap();
+</script>
+
+</body>
+</html>

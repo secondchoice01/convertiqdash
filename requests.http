@@ -1,0 +1,60 @@
+### ConvertIQ Sync — REST Client scratch file
+### Install the "REST Client" VS Code extension (humao.rest-client), then click "Send Request" above any block.
+
+@host = http://localhost:3000
+@webhookSecret = CHANGE_ME_TO_MATCH_DOTENV
+
+### Health check
+GET {{host}}/healthz
+
+### Login (gets a session cookie)
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "CHANGE_ME"
+}
+
+### Dashboard summary (uses the session cookie from /login above)
+GET {{host}}/api/dashboard/summary
+
+### Webhook: filter-set-updated
+POST {{host}}/webhooks/boberdoo/filter-set-updated?secret={{webhookSecret}}
+Content-Type: application/json
+
+{
+  "filter_set_id": "1234",
+  "filter_set_label": "Fire Shared",
+  "partner_id": "9001",
+  "partner_name": "Acme Insurance",
+  "is_active": "1",
+  "balance": "250.00"
+}
+
+### Webhook: account-deactivated
+POST {{host}}/webhooks/boberdoo/account-deactivated?secret={{webhookSecret}}
+Content-Type: application/json
+
+{
+  "filter_set_id": "1234",
+  "filter_set_label": "Fire Shared",
+  "partner_id": "9001",
+  "partner_name": "Acme Insurance",
+  "is_active": "0",
+  "balance": "0.00"
+}
+
+### Webhook: balance-restored
+POST {{host}}/webhooks/boberdoo/balance-restored?secret={{webhookSecret}}
+Content-Type: application/json
+
+{
+  "filter_set_id": "1234",
+  "filter_set_label": "Fire Shared",
+  "partner_id": "9001",
+  "partner_name": "Acme Insurance",
+  "is_active": "1",
+  "balance": "100.00"
+}

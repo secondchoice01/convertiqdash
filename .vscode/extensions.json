@@ -1,0 +1,17 @@
+{
+  "//": "Recommended extensions for the ConvertIQ Sync project. VS Code prompts to install these when the workspace is first opened.",
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "mikestead.dotenv",
+    "humao.rest-client",
+    "ms-playwright.playwright",
+    "mtxr.sqltools",
+    "mtxr.sqltools-driver-pg",
+    "eamodio.gitlens",
+    "editorconfig.editorconfig",
+    "yzhang.markdown-all-in-one",
+    "redhat.vscode-yaml"
+  ],
+  "unwantedRecommendations": []
+}
